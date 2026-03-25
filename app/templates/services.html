@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Our Services — SmilePro Dental Clinic{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="container">
+    <span class="badge badge--light">What We Offer</span>
+    <h1>Dental Services</h1>
+    <p>Comprehensive care across every area of dentistry, delivered by specialists you can trust.</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <!-- Category filter tabs -->
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" data-cat="all">All</button>
+      <button class="filter-tab" data-cat="Preventive">Preventive</button>
+      <button class="filter-tab" data-cat="Cosmetic">Cosmetic</button>
+      <button class="filter-tab" data-cat="Restorative">Restorative</button>
+      <button class="filter-tab" data-cat="Orthodontics">Orthodontics</button>
+      <button class="filter-tab" data-cat="Emergency">Emergency</button>
+    </div>
+
+    <div class="services-grid services-grid--full" id="services-grid">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allServices = [];
+
+fetch('/api/services')
+  .then(r => r.json())
+  .then(data => {
+    allServices = data;
+    renderServices('all');
+  });
+
+function renderServices(cat) {
+  const grid = document.getElementById('services-grid');
+  const filtered = cat === 'all' ? allServices : allServices.filter(s => s.category === cat);
+
+  if (!filtered.length) {
+    grid.innerHTML = '<p style="color:#64748b;grid-column:1/-1">No services found.</p>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(s => `
+    <div class="service-card service-card--full">
+      <div class="service-card__top">
+        <div class="service-card__icon">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <span class="badge badge--cat">${s.category}</span>
+      </div>
+      <h3 class="service-card__name">${s.name}</h3>
+      <p class="service-card__desc">${s.description || ''}</p>
+      <div class="service-card__meta">
+        <span class="meta-item">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          ${s.duration_minutes} min
+        </span>
+        <span class="meta-item meta-item--price">
+          ${parseFloat(s.price) === 0 ? 'Free Consultation' : 'From $' + parseFloat(s.price).toFixed(0)}
+        </span>
+      </div>
+      <a href="/book?service=${s.id}" class="btn btn--primary btn--block">Book This Service</a>
+    </div>
+  `).join('');
+}
+
+document.getElementById('filter-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-tab');
+  if (!btn) return;
+  document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderServices(btn.dataset.cat);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Cancel Appointment — SmilePro{% endblock %}
+
+{% block content %}
+<section class="section section--centered">
+  <div class="container container--sm">
+    <div class="action-card" id="cancel-card">
+      <div class="action-card__icon action-card__icon--loading">
+        <div class="spinner"></div>
+      </div>
+      <h2>Loading…</h2>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const token = "{{ token }}";
+
+async function loadBooking() {
+  const card = document.getElementById('cancel-card');
+  try {
+    const res = await fetch(`/api/bookings/${token}`);
+    if (!res.ok) throw new Error('Not found');
+    const booking = await res.json();
+
+    if (booking.status === 'cancelled') {
+      card.innerHTML = `
+        <div class="action-card__icon action-card__icon--info">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <h2>Already Cancelled</h2>
+        <p>This appointment has already been cancelled.</p>
+        <a href="/book" class="btn btn--primary" style="margin-top:1rem">Book a New Appointment</a>
+      `;
+      return;
+    }
+
+    if (booking.status === 'completed') {
+      card.innerHTML = `
+        <div class="action-card__icon action-card__icon--info">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <h2>Appointment Completed</h2>
+        <p>This appointment has already been completed and cannot be cancelled.</p>
+        <a href="/" class="btn btn--outline" style="margin-top:1rem">Back to Home</a>
+      `;
+      return;
+    }
+
+    const dateStr = new Date(booking.appointment_date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+    const timeStr = formatTime(booking.start_time);
+
+    card.innerHTML = `
+      <div class="action-card__icon action-card__icon--warn">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.07 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+      </div>
+      <h2>Cancel Appointment?</h2>
+      <p>Are you sure you want to cancel the following appointment?</p>
+      <div class="booking-summary" style="margin:1.5rem 0">
+        <div class="summary-row"><span>Service</span><strong>${booking.service.name}</strong></div>
+        <div class="summary-row"><span>Doctor</span><strong>${booking.dentist.full_name}</strong></div>
+        <div class="summary-row"><span>Date</span><strong>${dateStr}</strong></div>
+        <div class="summary-row"><span>Time</span><strong>${timeStr}</strong></div>
+      </div>
+      <div id="action-error" class="alert alert--error" style="display:none"></div>
+      <button class="btn btn--danger btn--lg" id="cancel-btn" onclick="doCancel()">Yes, Cancel Appointment</button>
+      <a href="/book/confirm/${token}" class="btn btn--ghost" style="margin-top:0.75rem;display:block">Keep My Appointment</a>
+    `;
+  } catch(e) {
+    card.innerHTML = `
+      <div class="action-card__icon action-card__icon--error">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <h2>Appointment Not Found</h2>
+      <p>This link may be invalid or expired.</p>
+      <a href="/" class="btn btn--outline" style="margin-top:1rem">Go Home</a>
+    `;
+  }
+}
+
+async function doCancel() {
+  const btn = document.getElementById('cancel-btn');
+  const errEl = document.getElementById('action-error');
+  btn.disabled = true;
+  btn.textContent = 'Cancelling…';
+  try {
+    const res = await fetch(`/api/bookings/${token}/cancel`, {method:'POST'});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Error');
+
+    document.getElementById('cancel-card').innerHTML = `
+      <div class="action-card__icon action-card__icon--success">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <h2>Appointment Cancelled</h2>
+      <p>${data.message}</p>
+      <a href="/book" class="btn btn--primary" style="margin-top:1.5rem">Book a New Appointment</a>
+      <a href="/" class="btn btn--ghost" style="margin-top:0.5rem;display:block">Back to Home</a>
+    `;
+  } catch(e) {
+    errEl.textContent = e.message;
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Yes, Cancel Appointment';
+  }
+}
+
+function formatTime(t) {
+  const [h, m] = t.split(':');
+  const hour = parseInt(h);
+  const ampm = hour >= 12 ? 'PM' : 'AM';
+  const h12 = hour % 12 || 12;
+  return `${h12}:${m} ${ampm}`;
+}
+
+loadBooking();
+</script>
+{% endblock %}

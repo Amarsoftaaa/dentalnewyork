@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Book an Appointment — SmilePro{% endblock %}
+
+{% block content %}
+
+<div class="page-hero page-hero--sm">
+  <div class="container">
+    <h1>Book Your Appointment</h1>
+    <p>Complete the steps below. The whole process takes under 2 minutes.</p>
+  </div>
+</div>
+
+<section class="section section--book">
+  <div class="container">
+    <div class="book-layout">
+
+      <!-- Progress steps -->
+      <div class="steps-sidebar">
+        <div class="step-item" data-step="1" id="step-nav-1">
+          <div class="step-num">1</div>
+          <div class="step-info">
+            <span class="step-title">Select Service</span>
+            <span class="step-sub" id="step-sub-1">Choose treatment</span>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step-item step-item--locked" data-step="2" id="step-nav-2">
+          <div class="step-num">2</div>
+          <div class="step-info">
+            <span class="step-title">Choose Dentist</span>
+            <span class="step-sub" id="step-sub-2">Select doctor</span>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step-item step-item--locked" data-step="3" id="step-nav-3">
+          <div class="step-num">3</div>
+          <div class="step-info">
+            <span class="step-title">Pick Date & Time</span>
+            <span class="step-sub" id="step-sub-3">Pick a slot</span>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step-item step-item--locked" data-step="4" id="step-nav-4">
+          <div class="step-num">4</div>
+          <div class="step-info">
+            <span class="step-title">Your Details</span>
+            <span class="step-sub" id="step-sub-4">Contact info</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step panels -->
+      <div class="book-panel">
+
+        <!-- Step 1: Service -->
+        <div class="book-step active" id="panel-1">
+          <h2 class="panel-title">Which service do you need?</h2>
+          <div class="filter-tabs filter-tabs--sm" id="svc-filter">
+            <button class="filter-tab active" data-cat="all">All</button>
+            <button class="filter-tab" data-cat="Preventive">Preventive</button>
+            <button class="filter-tab" data-cat="Cosmetic">Cosmetic</button>
+            <button class="filter-tab" data-cat="Restorative">Restorative</button>
+            <button class="filter-tab" data-cat="Orthodontics">Orthodontics</button>
+            <button class="filter-tab" data-cat="Emergency">Emergency</button>
+          </div>
+          <div class="pick-grid" id="service-picker">
+            <div class="skeleton-card skeleton-card--sm"></div>
+            <div class="skeleton-card skeleton-card--sm"></div>
+            <div class="skeleton-card skeleton-card--sm"></div>
+          </div>
+        </div>
+
+        <!-- Step 2: Dentist -->
+        <div class="book-step" id="panel-2">
+          <h2 class="panel-title">Choose your dentist</h2>
+          <div class="pick-grid pick-grid--dentist" id="dentist-picker"></div>
+        </div>
+
+        <!-- Step 3: Date & Time -->
+        <div class="book-step" id="panel-3">
+          <h2 class="panel-title">Select a date and time</h2>
+          <div class="datetime-layout">
+            <div>
+              <label class="field-label">Appointment Date</label>
+              <input type="date" id="date-picker" class="input-field" />
+            </div>
+            <div>
+              <label class="field-label">Available Slots</label>
+              <div id="slots-container" class="slots-grid">
+                <p class="slots-hint">Select a date to see available times.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4: Patient Info -->
+        <div class="book-step" id="panel-4">
+          <h2 class="panel-title">Your contact details</h2>
+
+          <!-- Summary card -->
+          <div class="booking-summary" id="booking-summary"></div>
+
+          <form id="booking-form" class="booking-form" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label" for="patient_name">Full Name *</label>
+                <input type="text" id="patient_name" name="patient_name" class="input-field" placeholder="Jane Smith" required />
+                <span class="field-error" id="err-name"></span>
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="patient_email">Email Address *</label>
+                <input type="email" id="patient_email" name="patient_email" class="input-field" placeholder="jane@example.com" required />
+                <span class="field-error" id="err-email"></span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="patient_phone">Phone Number (optional)</label>
+              <input type="tel" id="patient_phone" name="patient_phone" class="input-field" placeholder="+1 (555) 000-0000" />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="notes">Notes (optional)</label>
+              <textarea id="notes" name="notes" class="input-field textarea" rows="3" placeholder="Any relevant medical history or special requests…"></textarea>
+            </div>
+            <div id="form-error" class="alert alert--error" style="display:none"></div>
+            <button type="submit" class="btn btn--primary btn--lg btn--block" id="submit-btn">
+              Confirm Booking
+            </button>
+            <p class="form-note">A confirmation email will be sent to you. No payment required now.</p>
+          </form>
+        </div>
+
+        <!-- Success panel -->
+        <div class="book-step" id="panel-success">
+          <div class="success-panel">
+            <div class="success-icon">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <h2>Booking Request Sent!</h2>
+            <p>Check your inbox for a confirmation email. Click the link inside to confirm your appointment.</p>
+            <div id="success-details" class="booking-summary" style="margin-top:1.5rem"></div>
+            <a href="/" class="btn btn--outline" style="margin-top:1.5rem">Back to Home</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/book.js"></script>
+{% endblock %}

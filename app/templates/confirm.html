@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Confirm Appointment — SmilePro{% endblock %}
+
+{% block content %}
+<section class="section section--centered">
+  <div class="container container--sm">
+    <div class="action-card" id="confirm-card">
+      <div class="action-card__icon action-card__icon--loading">
+        <div class="spinner"></div>
+      </div>
+      <h2>Loading your appointment…</h2>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const token = "{{ token }}";
+
+async function loadAndConfirm() {
+  const card = document.getElementById('confirm-card');
+
+  try {
+    // Load booking details
+    const res = await fetch(`/api/bookings/${token}`);
+    if (!res.ok) throw new Error('Booking not found');
+    const booking = await res.json();
+
+    const dateStr = new Date(booking.appointment_date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+    const timeStr = formatTime(booking.start_time);
+
+    if (booking.status === 'confirmed') {
+      card.innerHTML = `
+        <div class="action-card__icon action-card__icon--success">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <h2>Already Confirmed</h2>
+        <p>Your appointment is already confirmed. See you on ${dateStr} at ${timeStr}!</p>
+        <div class="booking-summary" style="margin:1.5rem 0">${summaryHTML(booking)}</div>
+        <a href="/" class="btn btn--outline">Back to Home</a>
+      `;
+      return;
+    }
+
+    if (booking.status === 'cancelled') {
+      card.innerHTML = `
+        <div class="action-card__icon action-card__icon--error">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <h2>Appointment Cancelled</h2>
+        <p>This appointment has already been cancelled.</p>
+        <a href="/book" class="btn btn--primary" style="margin-top:1rem">Book a New Appointment</a>
+      `;
+      return;
+    }
+
+    // Show confirm UI
+    card.innerHTML = `
+      <div class="action-card__icon action-card__icon--info">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      </div>
+      <h2>Confirm Your Appointment</h2>
+      <p>Please review and confirm the details below.</p>
+      <div class="booking-summary" style="margin:1.5rem 0">${summaryHTML(booking)}</div>
+      <div id="action-error" class="alert alert--error" style="display:none"></div>
+      <button class="btn btn--primary btn--lg" id="confirm-btn" onclick="doConfirm()">Yes, Confirm Appointment</button>
+      <a href="/book/cancel/${token}" class="btn btn--ghost" style="margin-top:0.75rem;display:block">Cancel Instead</a>
+    `;
+
+  } catch(e) {
+    card.innerHTML = `
+      <div class="action-card__icon action-card__icon--error">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <h2>Appointment Not Found</h2>
+      <p>This link may be invalid or expired.</p>
+      <a href="/" class="btn btn--outline" style="margin-top:1rem">Go Home</a>
+    `;
+  }
+}
+
+async function doConfirm() {
+  const btn = document.getElementById('confirm-btn');
+  const errEl = document.getElementById('action-error');
+  btn.disabled = true;
+  btn.textContent = 'Confirming…';
+  try {
+    const res = await fetch(`/api/bookings/${token}/confirm`, {method:'POST'});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Error');
+
+    document.getElementById('confirm-card').innerHTML = `
+      <div class="action-card__icon action-card__icon--success">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <h2>Appointment Confirmed!</h2>
+      <p>${data.message}</p>
+      <a href="/" class="btn btn--primary" style="margin-top:1.5rem">Back to Home</a>
+    `;
+  } catch(e) {
+    errEl.textContent = e.message;
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Yes, Confirm Appointment';
+  }
+}
+
+function summaryHTML(b) {
+  const dateStr = new Date(b.appointment_date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  return `
+    <div class="summary-row"><span>Service</span><strong>${b.service.name}</strong></div>
+    <div class="summary-row"><span>Doctor</span><strong>${b.dentist.full_name}</strong></div>
+    <div class="summary-row"><span>Date</span><strong>${dateStr}</strong></div>
+    <div class="summary-row"><span>Time</span><strong>${formatTime(b.start_time)}</strong></div>
+    <div class="summary-row"><span>Patient</span><strong>${b.patient_name}</strong></div>
+  `;
+}
+
+function formatTime(t) {
+  const [h, m] = t.split(':');
+  const hour = parseInt(h);
+  const ampm = hour >= 12 ? 'PM' : 'AM';
+  const h12 = hour % 12 || 12;
+  return `${h12}:${m} ${ampm}`;
+}
+
+loadAndConfirm();
+</script>
+{% endblock %}

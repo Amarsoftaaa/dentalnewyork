@@ -1,0 +1,21 @@
+# ── Web framework ──────────────────────────────────────────────────────────
+fastapi==0.115.0
+uvicorn[standard]==0.30.6       # standard extras: websockets, httptools, watchfiles
+python-multipart==0.0.12        # required by FastAPI for form data parsing
+
+# ── Templating ─────────────────────────────────────────────────────────────
+jinja2==3.1.4                   # fastapi.templating.Jinja2Templates
+
+# ── Database ───────────────────────────────────────────────────────────────
+sqlalchemy==2.0.35              # ORM + core (models.py, database.py, all routers)
+alembic==1.13.3                 # database schema migrations
+# psycopg2-binary               # uncomment when switching back to PostgreSQL
+
+# ── Validation & settings ──────────────────────────────────────────────────
+pydantic[email]==2.9.2          # BaseModel, EmailStr, field_validator (schemas.py)
+pydantic-settings==2.5.2        # BaseSettings, SettingsConfigDict (config.py)
+email-validator==2.2.0          # runtime dependency for pydantic EmailStr
+python-dotenv==1.0.1            # .env file loading used by pydantic-settings
+
+# ── Email ──────────────────────────────────────────────────────────────────
+aiosmtplib==3.0.1               # async SMTP client (email_service.py)
